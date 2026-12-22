@@ -22,12 +22,12 @@ flowchart TD
 ## Démarrage rapide
 
 ```bash
-python -m venv .venv && source .venv/bin/activate        # Windows : .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate        
 pip install -r requirements.txt
 # 1. Placer les 6 fichiers sources dans data/input/ avec ces noms exacts :
 #    limites_osm.geojson, parcs_osm.geojson, population_hcp.csv,
 #    sentinel2_B04.tiff, sentinel2_B08.tiff, worldpop_mar_2024_100m.tif
-export PYTHONPATH=src                                     # Windows : set PYTHONPATH=src
+export PYTHONPATH=src                                  
 python -m greencasa.pipeline                              # Bronze -> Silver -> Gold -> RDF
 python -m pytest                                          # tests
 python -m http.server 8000                                # puis http://localhost:8000/web/
