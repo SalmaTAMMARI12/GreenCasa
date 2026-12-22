@@ -1,0 +1,12 @@
+geopandas>=1.0
+rasterio>=1.3
+numpy
+pandas
+scikit-learn
+pandera
+sqlalchemy>=2.0
+psycopg2-binary
+geoalchemy2
+rdflib
+minio
+pytest

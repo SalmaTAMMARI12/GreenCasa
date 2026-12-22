@@ -1,0 +1,15 @@
+# donnees volumineuses : ne jamais les versionner
+data/input/*
+data/bronze/*
+data/silver/*
+data/gold/*
+data/rejects/*
+!data/*/.gitkeep
+__pycache__/
+*.pyc
+.venv/
+.env
+.ipynb_checkpoints/
+*.zip
+*.tif
+*.tiff

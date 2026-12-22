@@ -1,0 +1,31 @@
+# Services du projet. Lancer seulement ce dont vous avez besoin :  docker compose up -d postgis minio
+# NON TESTE dans l'environnement de redaction : verifiez les versions d'images et les ports sur vos machines.
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment: {POSTGRES_USER: greencasa, POSTGRES_PASSWORD: greencasa, POSTGRES_DB: greencasa}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment: {MINIO_ROOT_USER: minioadmin, MINIO_ROOT_PASSWORD: minioadmin}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+  geoserver:
+    image: kartoza/geoserver:2.25.2
+    environment: {GEOSERVER_ADMIN_PASSWORD: geoserver, INITIAL_MEMORY: 512M, MAXIMUM_MEMORY: 1G}
+    ports: ["8080:8080"]
+    depends_on: [postgis]
+  fuseki:
+    image: stain/jena-fuseki
+    environment: {ADMIN_PASSWORD: fuseki, FUSEKI_DATASET_1: greencasa}
+    ports: ["3030:3030"]
+  airflow:
+    image: apache/airflow:2.10.2
+    command: standalone
+    environment: {PYTHONPATH: /opt/greencasa/src, AIRFLOW__CORE__LOAD_EXAMPLES: "false"}
+    ports: ["8081:8080"]
+    volumes: [./dags:/opt/airflow/dags, ./:/opt/greencasa]
+    # installer les dependances du projet dans l'image (pip install -r requirements.txt) avant le premier lancement
+volumes: {pgdata: {}, miniodata: {}}

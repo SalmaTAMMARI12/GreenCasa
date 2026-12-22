@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>GreenCasa : priorité d'espaces verts</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>html,body,#map{height:100%;margin:0} .leg{background:#fff;padding:8px;line-height:18px;font:13px sans-serif}
+.leg i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:middle}</style>
+</head>
+<body>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Lancer depuis la racine du depot :  python -m http.server 8000   puis ouvrir /web/
+const map = L.map('map').setView([33.575, -7.60], 11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {attribution: '&copy; contributeurs OpenStreetMap'}).addTo(map);
+const seuils = [0.9, 0.8, 0.7, 0.6, 0];
+const couleurs = ['#7f0000', '#d7301f', '#fc8d59', '#fdcc8a', '#fef0d9'];
+const couleur = s => couleurs[seuils.findIndex(t => s >= t)];
+fetch('../data/gold/indicateurs.geojson').then(r => r.json()).then(data => {
+  L.geoJSON(data, {
+    style: f => ({fillColor: couleur(f.properties.score_priorite), weight: 1, color: '#444', fillOpacity: 0.75}),
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindPopup(`<b>${p.nom}</b><br>Population : ${p.population_2024.toLocaleString('fr-FR')}<br>
+        Parcs : ${p.parcs_m2_hab.toFixed(2)} m²/hab<br>Végétation : ${p.veg_pct.toFixed(1)} %<br>
+        Habitants à moins de 300 m d'un parc : ${p.acces_pct.toFixed(1)} %<br>Score de priorité : ${p.score_priorite}`);
+    }
+  }).addTo(map);
+});
+const legende = L.control({position: 'bottomright'});
+legende.onAdd = () => { const d = L.DomUtil.create('div', 'leg'); d.innerHTML = '<b>Priorité</b><br>' +
+  ['≥ 0,9', '0,8 - 0,9', '0,7 - 0,8', '0,6 - 0,7', '< 0,6'].map((t, i) => `<i style="background:${couleurs[i]}"></i>${t}`).join('<br>'); return d; };
+legende.addTo(map);
+</script>
+</body>
+</html>
