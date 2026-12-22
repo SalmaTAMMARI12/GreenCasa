@@ -22,12 +22,12 @@ flowchart TD
 ## Démarrage rapide
 
 ```bash
-python -m venv .venv && source .venv/bin/activate        # Windows : .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate        # Git Bash : source .venv/Scripts/activate
 pip install -r requirements.txt
 # 1. Placer les 6 fichiers sources dans data/input/ avec ces noms exacts :
 #    limites_osm.geojson, parcs_osm.geojson, population_hcp.csv,
 #    sentinel2_B04.tiff, sentinel2_B08.tiff, worldpop_mar_2024_100m.tif
-export PYTHONPATH=src                                     # Windows : set PYTHONPATH=src
+export PYTHONPATH=src                                     # Git Bash aussi ; cmd : set PYTHONPATH=src
 python -m greencasa.pipeline                              # Bronze -> Silver -> Gold -> RDF
 python -m pytest                                          # tests
 python -m http.server 8000                                # puis http://localhost:8000/web/
@@ -47,6 +47,34 @@ et `sql/03_analytics.sql`.
 | `data/` | couches Bronze, Silver, Gold (non versionnées) |
 | `tests/` | tests automatiques |
 
-## Sources et licences
+## Données et sources
 
-OpenStreetMap (ODbL), HCP RGPH 2024, Copernicus Sentinel-2 L2A (10 avril 2024), WorldPop R2025A (CC BY 4.0).
+Les 6 fichiers sont disponibles sur [Google Drive](https://drive.google.com/drive/folders/1ea4yGvwHp-WPzJ66AHrkWDVbR3c34Dyx?usp=sharing). Les télécharger dans `data/input/`.
+
+| Fichier | Description | Source | Zone | Format | Date des données |
+|---|---|---|---|---|---|
+| `limites_osm.geojson` | Limites des arrondissements | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le JJ/MM/AAAA |
+| `parcs_osm.geojson` | Parcs et espaces verts | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le JJ/MM/AAAA |
+| `population_hcp.csv` | Population par arrondissement | [HCP, RGPH 2024](https://www.hcp.ma) | Casablanca | CSV | 2024 |
+| `sentinel2_B04.tiff` | Bande rouge, 10 m | [Copernicus Sentinel-2 L2A](https://dataspace.copernicus.eu) | Casablanca | GeoTIFF | 10/04/2024 |
+| `sentinel2_B08.tiff` | Bande proche infrarouge, 10 m | [Copernicus Sentinel-2 L2A](https://dataspace.copernicus.eu) | Casablanca | GeoTIFF | 10/04/2024 |
+| `worldpop_mar_2024_100m.tif` | Population en grille, 100 m | [WorldPop R2025A](https://hub.worldpop.org) (CC BY 4.0) | Maroc | GeoTIFF | 2024 |
+
+## Services Docker (usage local)
+
+`docker compose up -d postgis minio geoserver`
+
+| Service | Adresse | Identifiants |
+|---|---|---|
+| PostGIS | `localhost:5432` | greencasa / greencasa |
+| MinIO | http://localhost:9001 | minioadmin / minioadmin |
+| GeoServer | http://localhost:8080/geoserver/web/ | admin / geoserver |
+
+## Équipe
+
+Projet réalisé par :
+
+- Salma Tammari
+- Hiba Hamdouni
+- Wissal Mahboub
+- Assmaa El Hidani
