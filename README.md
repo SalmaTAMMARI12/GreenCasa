@@ -3,34 +3,19 @@
 Pipeline de données géospatiales pour mesurer la végétation et l'accessibilité aux espaces verts
 dans les 16 arrondissements de Casablanca, et identifier les zones prioritaires.
 
-```mermaid
-flowchart TD
-  S[Sources : OSM, HCP, Sentinel-2, WorldPop] --> I[Ingestion batch Python]
-  I --> B[(Bronze : données brutes)]
-  B --> Q[Qualité : Pandera, rasterio]
-  Q --> T[Transformation : NDVI, IA]
-  T --> SV[(Silver : nettoyé)]
-  SV --> PG[(PostGIS : staging)]
-  PG --> A[Analyses SQL]
-  A --> G[(analytics : Gold)]
-  G --> GS[GeoServer WMS/WFS]
-  G --> RDF[RDF + Fuseki GeoSPARQL]
-  G --> M[Cartes QGIS et Leaflet]
-  AF[[Airflow]] -.orchestre.-> I
-```
+<img width="1400" height="874" alt="image" src="https://github.com/user-attachments/assets/015fdcbc-0252-4d7e-b80f-beefdb766efe" />
+
 
 ## Démarrage rapide
 
 ```bash
-python -m venv .venv && source .venv/bin/activate        # Git Bash : source .venv/Scripts/activate
+Placer les 6 fichiers sources dans data/input/
+python -m venv .venv && source .venv/bin/activate        
 pip install -r requirements.txt
-# 1. Placer les 6 fichiers sources dans data/input/ avec ces noms exacts :
-#    limites_osm.geojson, parcs_osm.geojson, population_hcp.csv,
-#    sentinel2_B04.tiff, sentinel2_B08.tiff, worldpop_mar_2024_100m.tif
-export PYTHONPATH=src                                     # Git Bash aussi ; cmd : set PYTHONPATH=src
-python -m greencasa.pipeline                              # Bronze -> Silver -> Gold -> RDF
-python -m pytest                                          # tests
-python -m http.server 8000                                # puis http://localhost:8000/web/
+export PYTHONPATH=src                                    
+python -m greencasa.pipeline                              
+python -m pytest                                        
+python -m http.server 8000                  
 ```
 
 PostGIS (étape SQL) : `docker compose up -d postgis`, puis voir `src/greencasa/load_postgis.py`
@@ -53,8 +38,8 @@ Les 6 fichiers sont disponibles sur [Google Drive](https://drive.google.com/driv
 
 | Fichier | Description | Source | Zone | Format | Date des données |
 |---|---|---|---|---|---|
-| `limites_osm.geojson` | Limites des arrondissements | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le JJ/MM/AAAA |
-| `parcs_osm.geojson` | Parcs et espaces verts | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le JJ/MM/AAAA |
+| `limites_osm.geojson` | Limites des arrondissements | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le -- |
+| `parcs_osm.geojson` | Parcs et espaces verts | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le -- |
 | `population_hcp.csv` | Population par arrondissement | [HCP, RGPH 2024](https://www.hcp.ma) | Casablanca | CSV | 2024 |
 | `sentinel2_B04.tiff` | Bande rouge, 10 m | [Copernicus Sentinel-2 L2A](https://dataspace.copernicus.eu) | Casablanca | GeoTIFF | 10/04/2024 |
 | `sentinel2_B08.tiff` | Bande proche infrarouge, 10 m | [Copernicus Sentinel-2 L2A](https://dataspace.copernicus.eu) | Casablanca | GeoTIFF | 10/04/2024 |
