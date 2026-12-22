@@ -16,7 +16,7 @@ services:
     environment: {GEOSERVER_ADMIN_PASSWORD: geoserver, INITIAL_MEMORY: 512M, MAXIMUM_MEMORY: 1G}
     ports: ["8080:8080"]
     depends_on: [postgis]
-    volumes: [geoserverdata:/opt/geoserver/data]
+    volumes: [geoserverdata:/opt/geoserver_data]
   fuseki:
     image: stain/jena-fuseki
     environment: {ADMIN_PASSWORD: fuseki, FUSEKI_DATASET_1: greencasa}
