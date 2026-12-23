@@ -10,3 +10,6 @@ geoalchemy2
 rdflib
 minio
 pytest
+matplotlib
+scipy
+imbalanced-learn
