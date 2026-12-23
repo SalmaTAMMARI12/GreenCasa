@@ -1,0 +1,16 @@
+# Complete docker-compose.yml (lu automatiquement par "docker compose").
+services:
+  airflow:
+    environment:
+      DATABASE_URL: postgresql+psycopg2://greencasa:greencasa@postgis:5432/greencasa
+      MINIO_ENDPOINT: minio:9000
+      PIP_USER: "false"
+    # Installe les dependances du projet dans un environnement separe, puis demarre Airflow.
+    command:
+      - bash
+      - -c
+      - >-
+        python -m venv /home/airflow/greencasa-venv &&
+        /home/airflow/greencasa-venv/bin/pip install -r /opt/greencasa/requirements.txt &&
+        exec airflow standalone
+    depends_on: [postgis, minio]
