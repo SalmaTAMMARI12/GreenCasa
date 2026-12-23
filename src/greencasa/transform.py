@@ -1,8 +1,10 @@
 """Etape 3 : transformation Bronze -> Silver (nettoyage, reprojection, NDVI, grille de population)."""
+from pathlib import Path
 import numpy as np, geopandas as gpd, pandas as pd, rasterio
 from rasterio.windows import from_bounds
 from shapely.geometry import Point
 from shapely.validation import make_valid
+from pathlib import Path
 from .config import SILVER, CRS_METRIC, CRS_GEO, SOURCES, NDVI_THRESHOLD
 
 NODATA = -9999.0
@@ -36,16 +38,48 @@ def build_parcs(bronze, arr):
 
 
 def compute_ndvi(bronze, dest=None):
-    dest = dest or SILVER / "ndvi.tif"
-    with rasterio.open(bronze / SOURCES["sentinel2_b04"]["file"]) as r4, \
-         rasterio.open(bronze / SOURCES["sentinel2_b08"]["file"]) as r8:
-        red, nir = r4.read(1).astype("float32"), r8.read(1).astype("float32")
-        profile = r4.profile
-    somme = nir + red
-    ndvi = np.where(somme > 0, (nir - red) / np.where(somme == 0, 1, somme), NODATA).astype("float32")
-    profile.update(dtype="float32", count=1, nodata=NODATA, compress="deflate")
-    with rasterio.open(dest, "w", **profile) as out:
-        out.write(ndvi, 1)
+    dest = Path(dest) if dest is not None else SILVER / "ndvi.tif"
+
+    red_path = bronze / SOURCES["sentinel2_b04"]["file"]
+    nir_path = bronze / SOURCES["sentinel2_b08"]["file"]
+
+    with rasterio.open(red_path) as b04, rasterio.open(nir_path) as b08:
+        if not b04.crs or b04.crs != b08.crs:
+            raise ValueError("Projections absentes ou différentes.")
+
+        if b04.shape != b08.shape or b04.transform != b08.transform:
+            raise ValueError(
+        "Les pixels de B04 et B08 ne sont pas alignés sur la même grille."
+    )
+
+        red = b04.read(1, masked=True).astype("float32").filled(np.nan)
+        nir = b08.read(1, masked=True).astype("float32").filled(np.nan)
+
+        profile = b04.profile.copy()
+
+    total = nir + red
+
+    valid = np.isfinite(total) & (total > 0)
+
+    if not valid.any():
+        raise ValueError("Aucun pixel valide pour calculer le NDVI.")
+
+    ndvi = np.full(red.shape, NODATA, dtype="float32")
+
+    np.divide(nir - red, total, out=ndvi, where=valid)
+
+    profile.update(
+        dtype="float32",
+        count=1,
+        nodata=NODATA,
+        compress="deflate"
+    )
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+
+    with rasterio.open(dest, "w", **profile) as output:
+        output.write(ndvi, 1)
+
     return dest
 
 
