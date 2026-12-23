@@ -105,6 +105,11 @@ python -m greencasa.figure_vegetation
 | MinIO | http://localhost:9001 | minioadmin / minioadmin |
 | GeoServer | http://localhost:8080/geoserver/web/ | admin / geoserver |
 
+## Serveur GeoSPARQL
+Télécharger jena-fuseki-geosparql-5.6.0.jar (Maven Central), puis :
+java -jar jena-fuseki-geosparql-5.6.0.jar -rf data\gold\greencasa.ttl -i -d greencasa
+python sparql\requete_geosparql.py sparql\parcs_dans_arrondissement.rq
+
 ## Équipe
 
 Projet réalisé par :

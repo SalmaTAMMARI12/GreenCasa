@@ -1,0 +1,10 @@
+PREFIX geo:  <http://www.opengis.net/ont/geosparql#>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+PREFIX gc:   <https://greencasa.example.org/ontologie#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Parcs dont la geometrie est entierement dans l'arrondissement Sidi Belyout
+SELECT (COUNT(?parc) AS ?nombre) WHERE {
+  ?a a gc:Arrondissement ; rdfs:label "Sidi Belyout" ; geo:hasGeometry/geo:asWKT ?wa .
+  ?p a gc:EspaceVert ; rdfs:label ?parc ; geo:hasGeometry/geo:asWKT ?wp .
+  FILTER(geof:sfWithin(?wp, ?wa))
+}
