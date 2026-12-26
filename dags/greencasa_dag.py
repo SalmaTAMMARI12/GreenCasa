@@ -1,39 +1,44 @@
-"""DAG Airflow : orchestre le pipeline GreenCasa. Chaque etape est une tache relancable."""
-from datetime import datetime
+"""DAG Airflow : orchestre le pipeline GreenCasa. Chaque etape est une tache relancable.
+
+Les taches s'executent dans un environnement Python separe (voir docker-compose.override.yml),
+pour que les bibliotheques du projet n'entrent pas en conflit avec celles d'Airflow.
+"""
+from datetime import datetime, timedelta
 from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow.operators.bash import BashOperator
 
-from greencasa.ingestion import ingest, latest_bronze
-from greencasa.quality import run_quality
-from greencasa.transform import run_transform
-from greencasa.indicators import compute_indicators
-from greencasa.rdf_export import export
-from greencasa.lake import push_layer
+PYTHON = "/home/airflow/greencasa-venv/bin/python"
 
 
-def _quality():
-    return run_quality(latest_bronze())
+def etape(task_id, code):
+    """Tache qui execute du code Python du projet."""
+    return BashOperator(task_id=task_id, bash_command=f'{PYTHON} -c "{code}"')
 
 
-def _transform():
-    return run_transform(latest_bronze())
+def push(task_id, couche):
+    return etape(task_id, f"from greencasa.lake import push_layer; print(push_layer('{couche}'))")
 
 
 with DAG(
     dag_id="greencasa",
     start_date=datetime(2026, 12, 1),
-    schedule=None,            # lancement a la demande (batch) ; remplacer par "@monthly" si besoin
+    schedule=None,            # lancement a la demande (batch)
     catchup=False,
-    default_args={"retries": 2},
+    default_args={"retries": 1, "retry_delay": timedelta(seconds=30)},
     tags=["sig", "greencasa"],
 ) as dag:
-    t_ingest = PythonOperator(task_id="ingestion_bronze", python_callable=ingest)
-    t_bronze = PythonOperator(task_id="push_bronze", python_callable=push_layer, op_args=["bronze"])
-    t_quality = PythonOperator(task_id="qualite", python_callable=_quality)
-    t_transform = PythonOperator(task_id="transformation_silver", python_callable=_transform)
-    t_silver = PythonOperator(task_id="push_silver", python_callable=push_layer, op_args=["silver"])
-    t_gold = PythonOperator(task_id="indicateurs_gold", python_callable=compute_indicators)
-    t_rdf = PythonOperator(task_id="export_rdf", python_callable=export)
-    t_push_gold = PythonOperator(task_id="push_gold", python_callable=push_layer, op_args=["gold"])
+    t_ingest = etape("ingestion_bronze", "from greencasa.ingestion import ingest; print(ingest())")
+    t_bronze = push("push_bronze", "bronze")
+    t_quality = etape("qualite", "from greencasa.ingestion import latest_bronze; "
+                      "from greencasa.quality import run_quality; print(run_quality(latest_bronze()))")
+    t_transform = etape("transformation_silver", "from greencasa.ingestion import latest_bronze; "
+                        "from greencasa.transform import run_transform; print(run_transform(latest_bronze()))")
+    t_silver = push("push_silver", "silver")
+    t_gold = etape("indicateurs_gold",
+                   "from greencasa.indicators import compute_indicators; print(len(compute_indicators()))")
+    t_postgis = etape("chargement_postgis", "from greencasa.load_postgis import run; run()")
+    t_rdf = etape("export_rdf", "from greencasa.rdf_export import export; print(export())")
+    t_push_gold = push("push_gold", "gold")
 
-    t_ingest >> t_bronze >> t_quality >> t_transform >> t_silver >> t_gold >> t_rdf >> t_push_gold
+    t_ingest >> t_bronze >> t_quality >> t_transform >> t_silver >> t_gold
+    t_gold >> t_postgis >> t_rdf >> t_push_gold

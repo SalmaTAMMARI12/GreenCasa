@@ -19,7 +19,7 @@ const seuils = [0.9, 0.8, 0.7, 0.6, 0];
 const couleurs = ['#7f0000', '#d7301f', '#fc8d59', '#fdcc8a', '#fef0d9'];
 const couleur = s => couleurs[seuils.findIndex(t => s >= t)];
 fetch('../data/gold/indicateurs.geojson').then(r => r.json()).then(data => {
-  L.geoJSON(data, {
+  const couche = L.geoJSON(data, {
     style: f => ({fillColor: couleur(f.properties.score_priorite), weight: 1, color: '#444', fillOpacity: 0.75}),
     onEachFeature: (f, layer) => {
       const p = f.properties;
@@ -28,7 +28,21 @@ fetch('../data/gold/indicateurs.geojson').then(r => r.json()).then(data => {
         Habitants à moins de 300 m d'un parc : ${p.acces_pct.toFixed(1)} %<br>Score de priorité : ${p.score_priorite}`);
     }
   }).addTo(map);
+  map.fitBounds(couche.getBounds(), {padding: [20, 20]});   // s'ouvre centree sur les 16 arrondissements
 });
+L.control.scale({imperial: false, position: 'bottomleft'}).addTo(map);   // echelle
+
+const titre = L.control({position: 'topright'});
+titre.onAdd = () => { const d = L.DomUtil.create('div', 'leg'); d.style.maxWidth = '260px';
+  d.innerHTML = '<b>GreenCasa : priorité d\'espaces verts par arrondissement</b><br>' +
+  '<small>Score = 40 % accès, 30 % végétation, 30 % parcs par habitant</small>'; return d; };
+titre.addTo(map);
+
+const sources = L.control({position: 'bottomleft'});
+sources.onAdd = () => { const d = L.DomUtil.create('div', 'leg'); d.style.fontSize = '11px';
+  d.innerHTML = 'Sources : OpenStreetMap (ODbL), HCP RGPH 2024, Sentinel-2 L2A (10/04/2024), WorldPop R2025A.<br>Réalisé par l\'équipe GreenCasa, 2026.'; return d; };
+sources.addTo(map);
+
 const legende = L.control({position: 'bottomright'});
 legende.onAdd = () => { const d = L.DomUtil.create('div', 'leg'); d.innerHTML = '<b>Priorité</b><br>' +
   ['≥ 0,9', '0,8 - 0,9', '0,7 - 0,8', '0,6 - 0,7', '< 0,6'].map((t, i) => `<i style="background:${couleurs[i]}"></i>${t}`).join('<br>'); return d; };
