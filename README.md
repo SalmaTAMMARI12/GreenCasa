@@ -1,36 +1,61 @@
 # GreenCasa
 
-Pipeline de données géospatiales pour mesurer la végétation et l'accessibilité aux espaces verts
-dans les 16 arrondissements de Casablanca, et identifier les zones prioritaires.
+**Où créer en priorité de nouveaux espaces verts à Casablanca ?**
+
+Pipeline de données géospatiales qui mesure la végétation et l'accessibilité aux parcs dans les 16 arrondissements de Casablanca, puis les classe par un score de priorité.
+
+## Résultats
+
+Les arrondissements les plus prioritaires sont **Moulay Rachid, Mers Sultan et Hay Mohammadi**.
+
+![Carte du score de priorité](docs/cartes/score_priorite.png)
+
+| Indicateur | Définition | Carte |
+|---|---|---|
+| Parcs par habitant | m² d'espaces verts publics par habitant | [voir](docs/cartes/parcs_par_habitant.png) |
+| Végétation | part des pixels avec NDVI > 0,30 | [voir](docs/cartes/vegetation.png) |
+| Accessibilité | population à moins de 300 m d'un parc de 0,5 ha ou plus | [voir](docs/cartes/accessibilite.png) |
+| Score de priorité | 40 % accessibilité, 30 % végétation, 30 % parcs | [voir](docs/cartes/score_priorite.png) |
+
+## Architecture
 
 <img width="1400" height="874" alt="image" src="https://github.com/user-attachments/assets/015fdcbc-0252-4d7e-b80f-beefdb766efe" />
 
+## Technologies
+
+| Besoin | Outils |
+|---|---|
+| Traitement | Python, GeoPandas, rasterio, scikit-learn |
+| Qualité | Pandera |
+| Stockage | MinIO, PostgreSQL / PostGIS |
+| Orchestration | Apache Airflow |
+| Diffusion | GeoServer (WMS/WFS), Leaflet |
+| Web sémantique | RDFLib, Apache Jena Fuseki, GeoSPARQL |
 
 ## Démarrage rapide
 
+Placer d'abord les 6 fichiers sources dans `data/input/`.
+
 ```bash
-# Placer les 6 fichiers sources dans data/input/
-python -m venv .venv && source .venv/bin/activate        
+python -m venv .venv
+source .venv/bin/activate          # Git Bash sous Windows : source .venv/Scripts/activate
 pip install -r requirements.txt
-export PYTHONPATH=src                                    
-python -m greencasa.pipeline                              
-python -m pytest                                        
-python -m http.server 8000                  
+export PYTHONPATH=src
+python -m greencasa.pipeline       # Bronze, Silver, Gold, RDF
+python -m pytest                   # tests
 ```
 
-PostGIS (étape SQL) : `docker compose up -d postgis`, puis voir `src/greencasa/load_postgis.py`
-et `sql/03_analytics.sql`.
+Publication et cartes :
 
-## Structure
+```bash
+docker compose up -d postgis minio geoserver fuseki
+python -m greencasa.load_postgis           # schéma analytics
+python docs/cartes/publier_geoserver.py    # WMS / WFS
+python docs/cartes/faire_cartes.py         # 4 cartes PNG
+python -m http.server 8000                 # carte web : http://localhost:8000/web/
+```
 
-| Dossier | Rôle |
-|---|---|
-| `src/greencasa/` | code Python : ingestion, qualité, transformation, IA, indicateurs, RDF |
-| `sql/` | schéma PostGIS et calcul des indicateurs |
-| `dags/` | DAG Airflow |
-| `web/` | carte Leaflet |
-| `data/` | couches Bronze, Silver, Gold (non versionnées) |
-| `tests/` | tests automatiques |
+Si un PostgreSQL local occupe déjà le port 5432, publier le conteneur sur un autre port et adapter `DATABASE_URL`.
 
 ## Données et sources
 
@@ -38,8 +63,8 @@ Les 6 fichiers sont disponibles sur [Google Drive](https://drive.google.com/driv
 
 | Fichier | Description | Source | Zone | Format | Date des données |
 |---|---|---|---|---|---|
-| `limites_osm.geojson` | Limites des arrondissements | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le -- |
-| `parcs_osm.geojson` | Parcs et espaces verts | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le -- |
+| `limites_osm.geojson` | Limites des arrondissements | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le 10/12/2026 |
+| `parcs_osm.geojson` | Parcs et espaces verts | [OpenStreetMap](https://www.openstreetmap.org) (ODbL) | Casablanca | GeoJSON | extrait le 10/12/2026 |
 | `population_hcp.csv` | Population par arrondissement | [HCP, RGPH 2024](https://www.hcp.ma) | Casablanca | CSV | 2024 |
 | `sentinel2_B04.tiff` | Bande rouge, 10 m | [Copernicus Sentinel-2 L2A](https://dataspace.copernicus.eu) | Casablanca | GeoTIFF | 10/04/2024 |
 | `sentinel2_B08.tiff` | Bande proche infrarouge, 10 m | [Copernicus Sentinel-2 L2A](https://dataspace.copernicus.eu) | Casablanca | GeoTIFF | 10/04/2024 |
@@ -97,22 +122,44 @@ python -m greencasa.figure_vegetation
 
 ## Services Docker (usage local)
 
-`docker compose up -d postgis minio geoserver`
-
 | Service | Adresse | Identifiants |
 |---|---|---|
 | PostGIS | `localhost:5432` | greencasa / greencasa |
 | MinIO | http://localhost:9001 | minioadmin / minioadmin |
 | GeoServer | http://localhost:8080/geoserver/web/ | admin / geoserver |
+| Fuseki | http://localhost:3030 | admin / fuseki |
+| Airflow (DAG `greencasa`) | http://localhost:8081 | admin / mot de passe généré au démarrage |
 
 ## Serveur GeoSPARQL
-Télécharger jena-fuseki-geosparql-5.6.0.jar (Maven Central), puis :
-java -jar jena-fuseki-geosparql-5.6.0.jar -rf data\gold\greencasa.ttl -i -d greencasa
-python sparql\requete_geosparql.py sparql\parcs_dans_arrondissement.rq
+
+Télécharger `jena-fuseki-geosparql-5.6.0.jar` (Maven Central). Il utilise le même port que le service Fuseki, à arrêter avant.
+
+```bash
+java -jar jena-fuseki-geosparql-5.6.0.jar -rf data/gold/greencasa.ttl -i -d greencasa
+python sparql/requete_geosparql.py sparql/parcs_dans_arrondissement.rq
+```
+
+## Structure
+
+| Dossier | Rôle |
+|---|---|
+| `src/greencasa/` | ingestion, qualité, transformation, IA, indicateurs, RDF |
+| `sql/` | schéma PostGIS et calcul des indicateurs |
+| `dags/` | DAG Airflow |
+| `docs/` | cartes et scripts de publication |
+| `ontologie/`, `sparql/` | ontologie et requêtes |
+| `web/` | carte Leaflet |
+| `data/` | couches Bronze, Silver, Gold (non versionnées) |
+| `tests/` | tests automatiques |
+
+## Limites
+
+- Accessibilité calculée à vol d'oiseau, sans le réseau routier.
+- Une seule image Sentinel-2 (avril 2024), à 10 m par pixel.
+- Parcs issus d'OpenStreetMap, possiblement incomplets.
+- Pondérations du score choisies par l'équipe.
 
 ## Équipe
-
-Projet réalisé par :
 
 - Salma Tammari
 - Hiba Hamdouni
