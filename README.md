@@ -38,21 +38,21 @@ Placer d'abord les 6 fichiers sources dans `data/input/`.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Git Bash sous Windows : source .venv/Scripts/activate
+source .venv/bin/activate         
 pip install -r requirements.txt
 export PYTHONPATH=src
-python -m greencasa.pipeline       # Bronze, Silver, Gold, RDF
-python -m pytest                   # tests
+python -m greencasa.pipeline 
+python -m pytest        
 ```
 
 Publication et cartes :
 
 ```bash
 docker compose up -d postgis minio geoserver fuseki
-python -m greencasa.load_postgis           # schéma analytics
-python docs/cartes/publier_geoserver.py    # WMS / WFS
-python docs/cartes/faire_cartes.py         # 4 cartes PNG
-python -m http.server 8000                 # carte web : http://localhost:8000/web/
+python -m greencasa.load_postgis       
+python docs/cartes/publier_geoserver.py  
+python docs/cartes/faire_cartes.py       
+python -m http.server 8000            
 ```
 
 Si un PostgreSQL local occupe déjà le port 5432, publier le conteneur sur un autre port et adapter `DATABASE_URL`.
