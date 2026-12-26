@@ -32,7 +32,7 @@ def ingest(input_dir: Path = INPUT, bronze: Path = BRONZE, run_date: str | None 
         if not src.exists():
             raise FileNotFoundError(f"Fichier source manquant : {src}")
         dst = out / meta["file"]
-        shutil.copy2(src, dst)
+        shutil.copyfile(src, dst)
         manifest.append({
             "nom": name, "fichier": meta["file"], "source": meta["source"], "licence": meta["licence"],
             "octets": dst.stat().st_size, "sha256": _sha256(dst),
